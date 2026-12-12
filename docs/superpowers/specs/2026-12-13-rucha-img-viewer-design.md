@@ -20,8 +20,10 @@ Canonical product docs (Korean):
 ## Goals
 
 - Native Windows GUI image viewing with folder next/prev
-- Resolution change (single + batch) as first-class feature
-- Filmstrip, slideshow, crop, delete/rename, file associations in v1
+- Resolution change (single + batch, optional KB cap) as first-class feature
+- EXIF Orientation, lossless JPEG rotate, external-file auto-reload
+- Filmstrip, slideshow, crop, delete/rename, file associations (+ open here / multi-select) in v1
+- Display downscale for large images; thumb cache LRU 200MB; corrupt-file skip
 - No ads, no account, no promo network calls
 
 ## Non-goals
@@ -43,7 +45,7 @@ Working name: **Rucha IMG Viewer** (repo: `RUCHA_IMG_Viewer`)
 | Option | Summary | Verdict |
 |--------|---------|---------|
 | A. Minimal viewer only | Open/zoom/next only | Too thin vs user ask |
-| B. Viewer + resize + high-frequency extras | Filmstrip, slideshow, crop, batch resize, assoc | **Chosen** |
+| B. Viewer + resize + high-frequency extras | Filmstrip, slideshow, crop, batch+KB cap, Orientation, lossless rotate, watcher, assoc | **Chosen** |
 | C. Near-ALSee parity | Effects, compare, print shop, skins | Rejected — heaviness |
 
 ## Stack
@@ -89,11 +91,11 @@ rucha_imgviewer/
 | Phase | Deliverable | Done when |
 |-------|-------------|-----------|
 | **0 Spec** | Docs + README in git | Pushed |
-| **1 Viewer smoke** | Open, next/prev, zoom, fullscreen | Daily browse works |
-| **2 Resize** | Dialog + save/overwrite | S2 scenario works |
+| **1 Viewer smoke** | Open, next/prev, zoom, fullscreen, Orientation, corrupt skip | Daily browse works |
+| **2 Resize + watcher** | Dialog + KB cap + save; external reload | S2/S4 work |
 | **3 Filmstrip + slideshow + crop** | Toggle strip, timer show, crop save | Extras usable |
-| **4 Batch + settings + assoc** | Batch folder, settings.json, extensions | Daily replace ALSee for view+resize |
-| **5 Polish** | Rotate persist, thumbs cache limits, About | Ready to distribute notes |
+| **4 Batch + settings + assoc** | Batch, settings.json, extensions, open-here/multi-select | Daily replace ALSee for view+resize |
+| **5 Polish** | Lossless JPEG rotate, thumbs 200MB LRU, About | Ready to distribute notes |
 
 **Current repo state:** Phase 0 only.
 
