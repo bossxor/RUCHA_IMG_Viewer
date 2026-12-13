@@ -49,7 +49,15 @@ public sealed class FolderSession : IDisposable
         else if (next < 0 || next >= _files.Count)
             return false;
 
-        _index = next;
+        return TryGoTo(next);
+    }
+
+    public bool TryGoTo(int index)
+    {
+        if (index < 0 || index >= _files.Count)
+            return false;
+
+        _index = index;
         var current = CurrentPath!;
         AttachWatcher(System.IO.Path.GetDirectoryName(current)!, current);
         return true;

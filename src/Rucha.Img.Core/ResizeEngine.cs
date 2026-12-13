@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -54,6 +55,17 @@ public static class ResizeEngine
         var transformed = new TransformedBitmap(source, new ScaleTransform(scaleX, scaleY));
         transformed.Freeze();
         return transformed;
+    }
+
+    public static BitmapSource Crop(BitmapSource source, Int32Rect rect)
+    {
+        var x = Math.Clamp(rect.X, 0, Math.Max(0, source.PixelWidth - 1));
+        var y = Math.Clamp(rect.Y, 0, Math.Max(0, source.PixelHeight - 1));
+        var w = Math.Clamp(rect.Width, 1, source.PixelWidth - x);
+        var h = Math.Clamp(rect.Height, 1, source.PixelHeight - y);
+        var cropped = new CroppedBitmap(source, new Int32Rect(x, y, w, h));
+        cropped.Freeze();
+        return cropped;
     }
 
     public static void Save(BitmapSource source, string path, ResizeOptions options)

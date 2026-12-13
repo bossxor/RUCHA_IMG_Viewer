@@ -25,6 +25,10 @@
           <Button Content="맞춤" Style="{StaticResource ToolButton}" Click="Fit_Click" />
           <Button Content="100%" Style="{StaticResource ToolButton}" Click="Actual_Click" />
           <Button Content="전체화면" Style="{StaticResource ToolButton}" Click="Fullscreen_Click" />
+          <Button x:Name="StripToggleBtn" Content="필름" Style="{StaticResource ToolButton}" Click="StripToggle_Click" />
+          <Button x:Name="SlideBtn" Content="슬라이드" Style="{StaticResource ToolButton}" Click="Slideshow_Click" />
+          <Button x:Name="CropBtn" Content="크롭" Style="{StaticResource ToolButton}" Click="Crop_Click" />
+          <Button Content="일괄" Style="{StaticResource ToolButton}" Click="Batch_Click" />
           <Button Content="해상도" Style="{StaticResource AccentButton}" Click="Resize_Click" />
         </StackPanel>
       </DockPanel>
@@ -36,13 +40,21 @@
                  Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
     </Border>
 
-    <Border Background="{StaticResource CanvasBrush}" ClipToBounds="True"
+    <Border x:Name="FilmstripHost" DockPanel.Dock="Bottom" Height="92"
+            Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+      <ScrollViewer x:Name="FilmScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="FilmPanel" Orientation="Horizontal" Margin="6,6" />
+      </ScrollViewer>
+    </Border>
+
+    <Border x:Name="CanvasBorder" Background="{StaticResource CanvasBrush}" ClipToBounds="True"
             MouseLeftButtonDown="Canvas_MouseLeftButtonDown"
             MouseMove="Canvas_MouseMove"
             MouseLeftButtonUp="Canvas_MouseLeftButtonUp">
       <Grid x:Name="ViewHost">
         <TextBlock x:Name="EmptyHint"
-                   Text="열기 · 드래그앤드롭 · ← → 넘기기 · 휠 줌 · F 맞춤 · 1 원본 · F11 전체화면 · R 해상도"
+                   Text="열기 · ← → · 휠 줌 · F 맞춤 · 1 원본 · F11 전체화면 · R 해상도 · S 슬라이드 · C 크롭"
                    Foreground="{StaticResource MutedBrush}"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    TextWrapping="Wrap" Margin="24" TextAlignment="Center" />
@@ -58,6 +70,13 @@
             </TransformGroup>
           </Image.RenderTransform>
         </Image>
+        <Canvas x:Name="CropLayer" IsHitTestVisible="False">
+          <Rectangle x:Name="CropRect"
+                     Stroke="{StaticResource AccentBrush}" StrokeThickness="2"
+                     StrokeDashArray="4 2"
+                     Fill="#335B8DEF"
+                     Visibility="Collapsed" />
+        </Canvas>
       </Grid>
     </Border>
   </DockPanel>
