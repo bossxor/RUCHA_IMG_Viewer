@@ -9,3 +9,5 @@ obj/
 Thumbs.db
 *.log
 .idea/
+*.code-workspace
+testdata/

@@ -1,0 +1,26 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- hallmark: utility dark viewer — no purple gradient, dense chrome -->
+  <!-- critique: Segoe UI (Pretendard not bundled); accent blue for actions only -->
+  <Color x:Key="BgColor">#FF1B1D21</Color>
+  <Color x:Key="SurfaceColor">#FF25282E</Color>
+  <Color x:Key="BorderColor">#FF3A3F48</Color>
+  <Color x:Key="TextColor">#FFE8EAED</Color>
+  <Color x:Key="MutedColor">#FF9AA0A6</Color>
+  <Color x:Key="AccentColor">#FF5B8DEF</Color>
+  <Color x:Key="AccentHoverColor">#FF7AA2F5</Color>
+  <Color x:Key="DangerColor">#FFE57373</Color>
+  <Color x:Key="CanvasColor">#FF121417</Color>
+
+  <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+  <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
+  <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
+  <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+  <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
+  <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource CanvasColor}" />
+
+  <FontFamily x:Key="UiFont">Segoe UI Variable Display, Segoe UI, Malgun Gothic</FontFamily>
+</ResourceDictionary>

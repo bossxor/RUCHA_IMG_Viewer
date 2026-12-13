@@ -1,7 +1,7 @@
 # Rucha IMG Viewer Design
 
 Date: 2026-12-13  
-Status: Phase 0 (design) — awaiting implementation approval  
+Status: Phase 1–2 landed (viewer + resize); remaining phases deferred  
 Working directory: `f:\AI\tool\rucha_imgviewer`
 
 ## Summary
@@ -97,7 +97,7 @@ rucha_imgviewer/
 | **4 Batch + settings + assoc** | Batch, settings.json, extensions, open-here/multi-select | Daily replace ALSee for view+resize |
 | **5 Polish** | Lossless JPEG rotate, thumbs 200MB LRU, About | Ready to distribute notes |
 
-**Current repo state:** Phase 0 only.
+**Current repo state:** Phase 1–2 code in `src/`. Phase 3+ deferred.
 
 ## Success criteria
 
@@ -107,4 +107,4 @@ rucha_imgviewer/
 
 ## Resume hint
 
-Next session: user approves this Phase 0 → start **Phase 1** (`Rucha.Img.App` + `FolderSession` + open/next/zoom).
+Next: **Phase 3** (filmstrip + slideshow + crop), then batch/settings/assoc.

@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rucha.Img.Core\Rucha.Img.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Rucha.Img.App</RootNamespace>
+    <AssemblyName>Rucha.Img.App</AssemblyName>
+    <ApplicationTitle>Rucha IMG Viewer</ApplicationTitle>
+    <Product>Rucha IMG Viewer</Product>
+  </PropertyGroup>
+
+</Project>
