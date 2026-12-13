@@ -63,6 +63,39 @@ public sealed class FolderSession : IDisposable
         return true;
     }
 
+    /// <summary>Remove current path from list (after delete/rename-away). Moves to neighbor.</summary>
+    public bool RemoveCurrent()
+    {
+        if (_index < 0 || _index >= _files.Count)
+            return false;
+
+        _files.RemoveAt(_index);
+        if (_files.Count == 0)
+        {
+            _index = -1;
+            DetachWatcher();
+            ListChanged?.Invoke(this, EventArgs.Empty);
+            return false;
+        }
+
+        if (_index >= _files.Count)
+            _index = _files.Count - 1;
+
+        var current = CurrentPath!;
+        AttachWatcher(System.IO.Path.GetDirectoryName(current)!, current);
+        ListChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    public bool ReplaceCurrentPath(string newPath)
+    {
+        if (_index < 0 || _index >= _files.Count)
+            return false;
+        _files[_index] = System.IO.Path.GetFullPath(newPath);
+        AttachWatcher(System.IO.Path.GetDirectoryName(_files[_index])!, _files[_index]);
+        return true;
+    }
+
     public void Dispose() => DetachWatcher();
 
     private void RebuildList(string dir)

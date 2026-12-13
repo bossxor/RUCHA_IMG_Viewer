@@ -16,8 +16,9 @@ public partial class MainWindow : Window
 {
     private readonly FolderSession _session = new();
     private readonly ThumbnailCache _thumbs = new();
-    private readonly DispatcherTimer _slideTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer _slideTimer = new();
     private readonly List<Border> _thumbBorders = new();
+    private AppSettings _settings = AppSettings.Load();
     private CancellationTokenSource? _thumbCts;
 
     private BitmapSource? _fullBitmap;
@@ -43,19 +44,46 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplySettingsToRuntime();
         _session.CurrentFileChangedExternally += (_, _) =>
             Dispatcher.BeginInvoke(new Action(OnExternalChange));
-        _session.WrapAround = true;
         _slideTimer.Tick += (_, _) => Move(1);
-        Loaded += (_, _) => TryOpenStartupArgs();
+        Loaded += (_, _) =>
+        {
+            TryOpenStartupArgs();
+            if (_session.CurrentPath is null && _settings.RecentFiles.Count > 0
+                && File.Exists(_settings.RecentFiles[0]))
+            {
+                // keep empty until user opens — optional auto-recent skipped (YAGNI)
+            }
+        };
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
         _slideTimer.Stop();
         _thumbCts?.Cancel();
+        _settings.FilmstripVisible = _stripVisible;
+        _settings.Save();
         _session.Dispose();
         base.OnClosing(e);
+    }
+
+    private void ApplySettingsToRuntime()
+    {
+        _session.WrapAround = _settings.WrapAround;
+        _slideTimer.Interval = TimeSpan.FromSeconds(Math.Max(0.5, _settings.SlideshowSeconds));
+        _thumbs.MaxBytes = Math.Max(20, _settings.ThumbCacheMb) * 1024L * 1024L;
+        _stripVisible = _settings.FilmstripVisible;
+        FilmstripHost.Visibility = _stripVisible ? Visibility.Visible : Visibility.Collapsed;
+        try
+        {
+            CanvasBorder.Background = new SolidColorBrush(_settings.ParseCanvasColor());
+        }
+        catch
+        {
+            CanvasBorder.Background = (Brush)FindResource("CanvasBrush");
+        }
     }
 
     private void TryOpenStartupArgs()
@@ -79,12 +107,14 @@ public partial class MainWindow : Window
     {
         StopSlideshow();
         ExitCropMode(apply: false);
-        if (!_session.Open(path))
+        if (!_session.Open(path, _settings.Sort))
         {
             StatusText.Text = "지원하지 않는 파일이거나 열 수 없습니다.";
             return;
         }
 
+        _settings.AddRecent(path);
+        _settings.Save();
         RebuildFilmstrip();
         LoadCurrent(skipCorrupt: false);
     }
@@ -93,7 +123,12 @@ public partial class MainWindow : Window
     {
         var path = _session.CurrentPath;
         if (path is null)
+        {
+            ViewImage.Source = null;
+            EmptyHint.Visibility = Visibility.Visible;
+            StatusText.Text = "열린 이미지 없음.";
             return;
+        }
 
         var full = ImageDecoder.TryLoadFull(path);
         if (!full.Ok || full.Bitmap is null)
@@ -232,6 +267,7 @@ public partial class MainWindow : Window
     {
         _stripVisible = !_stripVisible;
         FilmstripHost.Visibility = _stripVisible ? Visibility.Visible : Visibility.Collapsed;
+        _settings.FilmstripVisible = _stripVisible;
         if (_fitMode)
             Dispatcher.BeginInvoke(new Action(ApplyFitZoom), DispatcherPriority.Loaded);
     }
@@ -263,6 +299,149 @@ public partial class MainWindow : Window
         UpdateStatus();
     }
 
+    private void RotateLeft_Click(object sender, RoutedEventArgs e) => RotateAndSave(-1);
+    private void RotateRight_Click(object sender, RoutedEventArgs e) => RotateAndSave(1);
+
+    private void RotateAndSave(int quarterTurnsCw)
+    {
+        if (_session.CurrentPath is null)
+            return;
+        StopSlideshow();
+        ExitCropMode(apply: false);
+        try
+        {
+            var lossless = RotateService.SaveRotated(_session.CurrentPath, quarterTurnsCw, out var warn);
+            if (warn is not null)
+                StatusText.Text = warn;
+            LoadCurrent(skipCorrupt: false);
+            if (lossless)
+                StatusText.Text += "  ·  회전 저장(EXIF)";
+            else
+                StatusText.Text += "  ·  회전 저장";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "회전 실패", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void Copy_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fullBitmap is null)
+            return;
+        try
+        {
+            Clipboard.SetImage(_fullBitmap);
+            StatusText.Text += "  ·  클립보드 복사";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "복사 실패", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void Rename_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.CurrentPath is null)
+            return;
+        StopSlideshow();
+        var current = Path.GetFileName(_session.CurrentPath);
+        var dlg = new RenameDialog(current) { Owner = this };
+        if (dlg.ShowDialog() != true || string.IsNullOrWhiteSpace(dlg.NewFileName))
+            return;
+
+        try
+        {
+            var dir = Path.GetDirectoryName(_session.CurrentPath)!;
+            var dest = Path.Combine(dir, dlg.NewFileName);
+            if (!Path.HasExtension(dest))
+                dest += Path.GetExtension(_session.CurrentPath);
+            if (File.Exists(dest))
+            {
+                MessageBox.Show(this, "같은 이름이 이미 있습니다.", "이름 변경",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            File.Move(_session.CurrentPath, dest);
+            _session.ReplaceCurrentPath(dest);
+            _settings.AddRecent(dest);
+            _settings.Save();
+            RebuildFilmstrip();
+            LoadCurrent(skipCorrupt: false);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "이름 변경 실패", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void Delete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session.CurrentPath is null)
+            return;
+        StopSlideshow();
+        ExitCropMode(apply: false);
+
+        if (_settings.ConfirmDelete)
+        {
+            var r = MessageBox.Show(this, "휴지통으로 보낼까요?", "삭제",
+                MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (r != MessageBoxResult.Yes)
+                return;
+        }
+
+        try
+        {
+            var path = _session.CurrentPath;
+            RecycleBin.Send(path);
+            var still = _session.RemoveCurrent();
+            RebuildFilmstrip();
+            if (still)
+                LoadCurrent(skipCorrupt: true);
+            else
+            {
+                _fullBitmap = null;
+                ViewImage.Source = null;
+                EmptyHint.Visibility = Visibility.Visible;
+                StatusText.Text = "삭제됨. 열린 이미지 없음.";
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "삭제 실패", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        StopSlideshow();
+        var dlg = new SettingsDialog(_settings) { Owner = this };
+        if (dlg.ShowDialog() != true)
+            return;
+
+        _settings = dlg.Settings;
+        _settings.Save();
+        ApplySettingsToRuntime();
+
+        try
+        {
+            var exe = Environment.ProcessPath ?? System.Reflection.Assembly.GetExecutingAssembly().Location;
+            AssocHelper.SetAssociations(_settings.AssociationsEnabled, exe);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "확장자 연결 변경 실패: " + ex.Message, "설정",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        if (_session.CurrentPath is not null)
+        {
+            var cur = _session.CurrentPath;
+            OpenPath(cur);
+        }
+    }
+
     private void Crop_Click(object sender, RoutedEventArgs e)
     {
         if (_fullBitmap is null)
@@ -285,14 +464,6 @@ public partial class MainWindow : Window
 
     private void ExitCropMode(bool apply)
     {
-        if (!_cropMode && !apply)
-        {
-            CropLayer.IsHitTestVisible = false;
-            CropRect.Visibility = Visibility.Collapsed;
-            CropBtn.Content = "크롭";
-            return;
-        }
-
         if (apply)
             ApplyCrop();
 
@@ -311,17 +482,13 @@ public partial class MainWindow : Window
         if (_cropBox.Width < 2 || _cropBox.Height < 2)
             return;
 
-        // Map crop box (ViewHost coords) → display image pixel → full image pixel.
         var imgPos = ViewImage.TranslatePoint(new Point(0, 0), ViewHost);
         var dispW = shown.Width * _zoom;
         var dispH = shown.Height * _zoom;
-        var left = imgPos.X + (shown.Width - shown.Width * _zoom) / 2 + PanOffset.X;
-        var top = imgPos.Y + (shown.Height - shown.Height * _zoom) / 2 + PanOffset.Y;
-        // With RenderTransformOrigin 0.5, layout center stays; visual rect:
         var centerX = imgPos.X + shown.Width / 2 + PanOffset.X;
         var centerY = imgPos.Y + shown.Height / 2 + PanOffset.Y;
-        left = centerX - dispW / 2;
-        top = centerY - dispH / 2;
+        var left = centerX - dispW / 2;
+        var top = centerY - dispH / 2;
 
         var nx = (_cropBox.X - left) / dispW;
         var ny = (_cropBox.Y - top) / dispH;
@@ -441,11 +608,7 @@ public partial class MainWindow : Window
                 Cursor = Cursors.Hand,
                 Tag = index
             };
-            var img = new Image
-            {
-                Stretch = Stretch.Uniform,
-                Margin = new Thickness(2)
-            };
+            var img = new Image { Stretch = Stretch.Uniform, Margin = new Thickness(2) };
             border.Child = img;
             border.MouseLeftButtonDown += (_, e) =>
             {
@@ -466,7 +629,6 @@ public partial class MainWindow : Window
 
     private async Task LoadThumbsAsync(CancellationToken token)
     {
-        // Prefer near current index.
         var files = _session.Files.ToList();
         var start = Math.Max(0, _session.Index);
         var order = Enumerable.Range(0, files.Count)
@@ -478,12 +640,11 @@ public partial class MainWindow : Window
             if (token.IsCancellationRequested)
                 return;
             var path = files[i];
-            // BitmapImage needs STA/UI thread; yield so UI stays responsive.
             BitmapSource? bmp = null;
             await Dispatcher.InvokeAsync(() =>
             {
                 try { bmp = _thumbs.GetOrLoad(path); }
-                catch { /* skip broken file */ }
+                catch { /* skip */ }
             }, DispatcherPriority.Background);
 
             if (token.IsCancellationRequested || bmp is null)
@@ -510,6 +671,8 @@ public partial class MainWindow : Window
 
     private void OnExternalChange()
     {
+        if (!_settings.AutoReloadExternal)
+            return;
         if ((DateTime.UtcNow - _lastWatcherUtc).TotalMilliseconds < 400)
             return;
         _lastWatcherUtc = DateTime.UtcNow;
@@ -521,6 +684,37 @@ public partial class MainWindow : Window
 
     private void Window_KeyDown(object sender, KeyEventArgs e)
     {
+        if (Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            switch (e.Key)
+            {
+                case Key.O:
+                    Open_Click(sender, e);
+                    e.Handled = true;
+                    return;
+                case Key.C:
+                    Copy_Click(sender, e);
+                    e.Handled = true;
+                    return;
+                case Key.B:
+                    Batch_Click(sender, e);
+                    e.Handled = true;
+                    return;
+                case Key.OemComma:
+                    Settings_Click(sender, e);
+                    e.Handled = true;
+                    return;
+                case Key.Left:
+                    RotateAndSave(-1);
+                    e.Handled = true;
+                    return;
+                case Key.Right:
+                    RotateAndSave(1);
+                    e.Handled = true;
+                    return;
+            }
+        }
+
         switch (e.Key)
         {
             case Key.Left:
@@ -579,11 +773,8 @@ public partial class MainWindow : Window
                 Resize_Click(sender, e);
                 e.Handled = true;
                 break;
-            case Key.B when Keyboard.Modifiers == ModifierKeys.Control:
-                Batch_Click(sender, e);
-                e.Handled = true;
-                break;
             case Key.S:
+            case Key.Space:
                 ToggleSlideshow();
                 e.Handled = true;
                 break;
@@ -591,12 +782,12 @@ public partial class MainWindow : Window
                 Crop_Click(sender, e);
                 e.Handled = true;
                 break;
-            case Key.Space:
-                ToggleSlideshow();
+            case Key.Delete:
+                Delete_Click(sender, e);
                 e.Handled = true;
                 break;
-            case Key.O when Keyboard.Modifiers == ModifierKeys.Control:
-                Open_Click(sender, e);
+            case Key.F2:
+                Rename_Click(sender, e);
                 e.Handled = true;
                 break;
         }
@@ -606,8 +797,7 @@ public partial class MainWindow : Window
     {
         if (ViewImage.Source is null || _cropMode)
             return;
-        var factor = e.Delta > 0 ? 1.1 : 1 / 1.1;
-        ApplyZoom(_zoom * factor);
+        ApplyZoom(_zoom * (e.Delta > 0 ? 1.1 : 1 / 1.1));
         e.Handled = true;
     }
 
@@ -652,8 +842,7 @@ public partial class MainWindow : Window
     {
         if (_cropMode && _cropDragging)
         {
-            var pos = e.GetPosition(ViewHost);
-            _cropBox = new Rect(_cropStart, pos);
+            _cropBox = new Rect(_cropStart, e.GetPosition(ViewHost));
             UpdateCropRectVisual();
             return;
         }
