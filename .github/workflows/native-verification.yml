@@ -1,0 +1,33 @@
+name: Windows WPF build verification
+
+on:
+  push:
+    branches:
+      - qa/native-verification
+
+permissions:
+  contents: read
+
+jobs:
+  windows-wpf:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore and compile Release solution
+        shell: pwsh
+        run: |
+          dotnet --info
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet restore Rucha.Img.sln
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build Rucha.Img.sln --configuration Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path src/Rucha.Img.App/bin/Release/net8.0-windows/Rucha.Img.App.dll)) {
+            throw 'Release WPF assembly was not generated'
+          }
