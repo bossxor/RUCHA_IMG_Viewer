@@ -23,92 +23,50 @@ public static class RotateService
         return tb;
     }
 
-    /// <summary>
-    /// Rotate file on disk. JPEG: try EXIF orientation update; else re-encode pixels.
-    /// Returns true when EXIF path succeeded.
-    /// </summary>
+    public static bool RequiresRotationCopy(string path)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext is ".jpg" or ".jpeg")
+            return true;
+        using var stream = File.OpenRead(path);
+        var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+        return decoder.Frames.Count > 1;
+    }
+
+    public static void SaveRotatedCopy(string path, string destination, int quarterTurnsCw)
+    {
+        if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("원본과 다른 파일 이름을 지정하세요.");
+        SaveRotatedFile(path, destination, quarterTurnsCw, overwrite: false);
+    }
+
     public static bool SaveRotated(string path, int quarterTurnsCw, out string? warning)
     {
         warning = null;
-        quarterTurnsCw = ((quarterTurnsCw % 4) + 4) % 4;
-        if (quarterTurnsCw == 0)
-            return true;
-
-        var ext = Path.GetExtension(path).ToLowerInvariant();
-        if ((ext is ".jpg" or ".jpeg") && TryRewriteJpegOrientation(path, quarterTurnsCw))
-            return true;
-
-        if (ext is ".jpg" or ".jpeg")
-            warning = "EXIF 무손실 회전 실패 → 재인코딩으로 저장합니다.";
-
-        var loaded = ImageDecoder.TryLoadFull(path);
-        if (!loaded.Ok || loaded.Bitmap is null)
-            throw new InvalidOperationException(loaded.Error ?? "로드 실패");
-
-        var rotated = RotateBitmap(loaded.Bitmap, quarterTurnsCw);
-        ResizeEngine.Save(rotated, path, new ResizeOptions { JpegQuality = 95 });
+        if (RequiresRotationCopy(path))
+            throw new InvalidOperationException("원본 보존을 위해 회전 사본으로 저장하세요.");
+        SaveRotatedFile(path, path, quarterTurnsCw, overwrite: true);
         return false;
     }
 
-    private static bool TryRewriteJpegOrientation(string path, int quarterTurnsCw)
+    private static void SaveRotatedFile(string path, string destination, int quarterTurnsCw, bool overwrite)
     {
+        var loaded = ImageDecoder.TryLoadFull(path);
+        if (!loaded.Ok || loaded.Bitmap is null)
+            throw new InvalidOperationException(loaded.Error ?? "로드 실패");
+        var rotated = RotateBitmap(loaded.Bitmap, quarterTurnsCw);
+        var fullDestination = Path.GetFullPath(destination);
+        var temp = Path.Combine(Path.GetDirectoryName(fullDestination)!,
+            $".{Guid.NewGuid():N}.tmp{Path.GetExtension(fullDestination)}");
         try
         {
-            byte[] bytes;
-            using (var fs = File.OpenRead(path))
-            {
-                var decoder = BitmapDecoder.Create(fs, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-                var frame = decoder.Frames[0];
-                if (frame.Metadata is not BitmapMetadata srcMeta)
-                    return false;
-
-                var meta = srcMeta.Clone() as BitmapMetadata;
-                if (meta is null || meta.IsFrozen)
-                    return false;
-
-                var current = 1;
-                try
-                {
-                    if (meta.GetQuery("System.Photo.Orientation") is ushort u)
-                        current = u;
-                }
-                catch
-                {
-                    current = 1;
-                }
-
-                meta.SetQuery("System.Photo.Orientation", (ushort)ComposeOrientation(current, quarterTurnsCw));
-
-                var encoder = new JpegBitmapEncoder { QualityLevel = 95 };
-                encoder.Frames.Add(BitmapFrame.Create(frame, frame.Thumbnail, meta, frame.ColorContexts));
-                using var ms = new MemoryStream();
-                encoder.Save(ms);
-                bytes = ms.ToArray();
-            }
-
-            File.WriteAllBytes(path, bytes);
-            return true;
+            ResizeEngine.Save(rotated, temp, new ResizeOptions { JpegQuality = 95 });
+            File.Move(temp, fullDestination, overwrite);
         }
-        catch
+        finally
         {
-            return false;
+            if (File.Exists(temp))
+                File.Delete(temp);
         }
-    }
-
-    private static int ComposeOrientation(int current, int quarterTurnsCw)
-    {
-        int[] cw = current switch
-        {
-            1 => new[] { 1, 6, 3, 8 },
-            6 => new[] { 6, 3, 8, 1 },
-            3 => new[] { 3, 8, 1, 6 },
-            8 => new[] { 8, 1, 6, 3 },
-            2 => new[] { 2, 5, 4, 7 },
-            5 => new[] { 5, 4, 7, 2 },
-            4 => new[] { 4, 7, 2, 5 },
-            7 => new[] { 7, 2, 5, 4 },
-            _ => new[] { 1, 6, 3, 8 }
-        };
-        return cw[quarterTurnsCw % 4];
     }
 }

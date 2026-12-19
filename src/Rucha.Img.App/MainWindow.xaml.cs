@@ -310,14 +310,26 @@ public partial class MainWindow : Window
         ExitCropMode(apply: false);
         try
         {
-            var lossless = RotateService.SaveRotated(_session.CurrentPath, quarterTurnsCw, out var warn);
-            if (warn is not null)
-                StatusText.Text = warn;
+            var source = _session.CurrentPath;
+            if (RotateService.RequiresRotationCopy(source))
+            {
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title = "회전 사본 저장 (현재 표시 이미지, 원본 유지)",
+                    Filter = "PNG 이미지|*.png",
+                    DefaultExt = ".png",
+                    AddExtension = true,
+                    FileName = System.IO.Path.GetFileNameWithoutExtension(source) + "-rotated.png",
+                };
+                if (dialog.ShowDialog(this) != true)
+                    return;
+                RotateService.SaveRotatedCopy(source, dialog.FileName, quarterTurnsCw);
+                StatusText.Text = "현재 표시 이미지를 회전한 사본을 저장했습니다. 원본은 그대로입니다.";
+                return;
+            }
+            RotateService.SaveRotated(source, quarterTurnsCw, out _);
             LoadCurrent(skipCorrupt: false);
-            if (lossless)
-                StatusText.Text += "  ·  회전 저장(EXIF)";
-            else
-                StatusText.Text += "  ·  회전 저장";
+            StatusText.Text += "  ·  회전 저장";
         }
         catch (Exception ex)
         {
