@@ -304,13 +304,12 @@ public partial class MainWindow : Window
 
     private void RotateAndSave(int quarterTurnsCw)
     {
-        if (_session.CurrentPath is null)
+        var source = _session.CurrentPath;
+        if (source is null)
             return;
         StopSlideshow();
-        ExitCropMode(apply: false);
         try
         {
-            var source = _session.CurrentPath;
             if (RotateService.RequiresRotationCopy(source))
             {
                 var dialog = new Microsoft.Win32.SaveFileDialog
@@ -323,10 +322,18 @@ public partial class MainWindow : Window
                 };
                 if (dialog.ShowDialog(this) != true)
                     return;
+                ExitCropMode(apply: false);
                 RotateService.SaveRotatedCopy(source, dialog.FileName, quarterTurnsCw);
                 StatusText.Text = "현재 표시 이미지를 회전한 사본을 저장했습니다. 원본은 그대로입니다.";
                 return;
             }
+            var direction = quarterTurnsCw < 0 ? "반시계" : "시계";
+            if (MessageBox.Show(this,
+                    $"‘{System.IO.Path.GetFileName(source)}’ 원본을 {direction} 방향으로 회전하여 저장할까요?",
+                    "원본 회전 저장", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+                != MessageBoxResult.Yes)
+                return;
+            ExitCropMode(apply: false);
             RotateService.SaveRotated(source, quarterTurnsCw, out _);
             LoadCurrent(skipCorrupt: false);
             StatusText.Text += "  ·  회전 저장";
@@ -698,6 +705,9 @@ public partial class MainWindow : Window
     {
         if (Keyboard.Modifiers == ModifierKeys.Control)
         {
+            if ((e.Key is Key.Left or Key.Right) &&
+                (e.IsRepeat || e.OriginalSource is System.Windows.Controls.Primitives.TextBoxBase))
+                return;
             switch (e.Key)
             {
                 case Key.O:

@@ -26,8 +26,8 @@
             <Button Content="맞춤" Style="{StaticResource ToolButton}" Click="Fit_Click" />
             <Button Content="100%" Style="{StaticResource ToolButton}" Click="Actual_Click" />
             <Button Content="전체화면" Style="{StaticResource ToolButton}" Click="Fullscreen_Click" />
-            <Button Content="↶" Style="{StaticResource ToolButton}" Click="RotateLeft_Click" ToolTip="반시계 회전 저장 (Ctrl+←)" />
-            <Button Content="↷" Style="{StaticResource ToolButton}" Click="RotateRight_Click" ToolTip="시계 회전 저장 (Ctrl+→)" />
+            <Button Content="↶" Style="{StaticResource ToolButton}" Click="RotateLeft_Click" AutomationProperties.Name="반시계 방향 회전 저장" ToolTip="반시계 회전 저장 (Ctrl+←)" />
+            <Button Content="↷" Style="{StaticResource ToolButton}" Click="RotateRight_Click" AutomationProperties.Name="시계 방향 회전 저장" ToolTip="시계 회전 저장 (Ctrl+→)" />
             <Button x:Name="StripToggleBtn" Content="필름" Style="{StaticResource ToolButton}" Click="StripToggle_Click" />
             <Button x:Name="SlideBtn" Content="슬라이드" Style="{StaticResource ToolButton}" Click="Slideshow_Click" />
             <Button x:Name="CropBtn" Content="크롭" Style="{StaticResource ToolButton}" Click="Crop_Click" />
