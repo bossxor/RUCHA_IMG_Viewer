@@ -41,4 +41,23 @@ public static class ImageDecoder
     }
 
     public static ImageLoadResult TryLoadFull(string path) => TryLoad(path, 0);
+
+    public static int? TryGetFrameCount(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                BitmapCacheOption.OnDemand);
+            return decoder.Frames.Count;
+        }
+        catch (Exception)
+        {
+            // An unreadable existing original is not safe to replace with one frame.
+            return null;
+        }
+    }
+
+    public static bool CanReplaceWithSingleFrame(string path) =>
+        !File.Exists(path) || TryGetFrameCount(path) == 1;
 }
