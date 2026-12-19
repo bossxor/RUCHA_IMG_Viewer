@@ -16,7 +16,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <TextBlock Grid.Row="0" x:Name="CountText" Margin="0,0,0,8" Foreground="{StaticResource MutedBrush}" />
+    <TextBlock Grid.Row="0" x:Name="CountText" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
 
     <ListBox x:Name="FileList" Grid.Row="1" Margin="0,0,0,10"
              Background="{StaticResource SurfaceBrush}"

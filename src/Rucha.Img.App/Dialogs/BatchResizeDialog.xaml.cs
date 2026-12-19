@@ -16,7 +16,7 @@ public partial class BatchResizeDialog : Window
         InitializeComponent();
         _files = files;
         FileList.ItemsSource = files.Select(Path.GetFileName).ToList();
-        CountText.Text = $"{files.Count}개 파일";
+        CountText.Text = $"{files.Count}개 파일 · 여러 프레임이 있는 이미지는 첫 프레임만 사본으로 저장합니다.";
         OutDirBox.Text = suggestedOutDir ?? "";
     }
 

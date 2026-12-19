@@ -525,6 +525,9 @@ public partial class MainWindow : Window
         var srcPath = _session.CurrentPath;
         var save = new SaveFileDialog
         {
+            Title = ImageDecoder.TryGetFrameCount(srcPath) > 1
+                ? "첫 프레임의 크롭 사본 저장"
+                : "크롭 저장",
             Filter = "JPEG|*.jpg|PNG|*.png",
             FileName = Path.GetFileNameWithoutExtension(srcPath) + "_crop.jpg"
         };

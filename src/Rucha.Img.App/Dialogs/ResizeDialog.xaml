@@ -65,8 +65,8 @@
 
     <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right">
       <Button Content="취소" Style="{StaticResource ToolButton}" Click="Cancel_Click" IsCancel="True" />
-      <Button Content="다른 이름으로" Style="{StaticResource ToolButton}" Click="SaveAs_Click" />
-      <Button Content="덮어쓰기" Style="{StaticResource AccentButton}" Click="Overwrite_Click" IsDefault="True" />
+      <Button x:Name="SaveAsButton" Content="다른 이름으로" Style="{StaticResource ToolButton}" Click="SaveAs_Click" />
+      <Button x:Name="OverwriteButton" Content="덮어쓰기" Style="{StaticResource AccentButton}" Click="Overwrite_Click" IsDefault="True" />
     </StackPanel>
   </Grid>
 </Window>

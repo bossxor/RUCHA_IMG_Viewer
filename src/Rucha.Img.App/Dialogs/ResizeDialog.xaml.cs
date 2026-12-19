@@ -9,6 +9,7 @@ public partial class ResizeDialog : Window
     private readonly int _srcW;
     private readonly int _srcH;
     private bool _syncing;
+    private readonly bool _canOverwrite;
 
     public ResizeOptions? ResultOptions { get; private set; }
     public bool Overwrite { get; private set; }
@@ -19,6 +20,17 @@ public partial class ResizeDialog : Window
         _srcW = srcW;
         _srcH = srcH;
         SourceInfo.Text = $"{System.IO.Path.GetFileName(path)}  ·  {srcW}×{srcH}";
+        var frameCount = ImageDecoder.TryGetFrameCount(path);
+        _canOverwrite = frameCount == 1;
+        if (!_canOverwrite)
+        {
+            SourceInfo.Text += frameCount > 1
+                ? "\n여러 프레임이 들어 있어요. 첫 프레임만 사본으로 저장합니다."
+                : "\n원본의 프레임 수를 확인할 수 없어 다른 이름으로만 저장합니다.";
+            OverwriteButton.IsDefault = false;
+            OverwriteButton.Visibility = Visibility.Collapsed;
+            SaveAsButton.IsDefault = true;
+        }
         WidthBox.Text = srcW.ToString();
         HeightBox.Text = srcH.ToString();
         WidthBox.TextChanged += (_, _) => SyncFromWidth();
@@ -92,7 +104,7 @@ public partial class ResizeDialog : Window
 
     private void Overwrite_Click(object sender, RoutedEventArgs e)
     {
-        if (!TryBuildOptions())
+        if (!_canOverwrite || !TryBuildOptions())
             return;
         Overwrite = true;
         DialogResult = true;

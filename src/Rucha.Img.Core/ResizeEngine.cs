@@ -68,8 +68,12 @@ public static class ResizeEngine
         return cropped;
     }
 
-    public static void Save(BitmapSource source, string path, ResizeOptions options) =>
+    public static void Save(BitmapSource source, string path, ResizeOptions options)
+    {
+        if (!ImageDecoder.CanReplaceWithSingleFrame(path))
+            throw new InvalidOperationException("여러 프레임이 있거나 읽을 수 없는 파일은 덮어쓸 수 없어요. 다른 이름으로 사본을 저장하세요.");
         ImageOutput.Write(path, stream => Encode(source, stream, Path.GetExtension(path), options));
+    }
 
     public static string SaveUnique(BitmapSource source, string path, ResizeOptions options) =>
         ImageOutput.WriteUnique(path, stream => Encode(source, stream, Path.GetExtension(path), options));
