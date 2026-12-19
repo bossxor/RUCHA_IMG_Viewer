@@ -65,6 +65,40 @@ Run("simultaneous batch exports cannot overwrite one another", root =>
     Check(File.ReadAllText(b.Result) == "second", "second save lost");
     Check(Directory.GetFiles(root).Length == 2, "unexpected staging file left");
 });
+Run("startup accepts just a filename in the current folder", root =>
+{
+    var old = Environment.CurrentDirectory;
+    try
+    {
+        Environment.CurrentDirectory = root;
+        File.WriteAllText("photo.png", "fixture");
+        using var session = new FolderSession();
+        Check(session.Open("photo.png"), "valid relative file rejected");
+        Check(session.CurrentPath == Path.Combine(root, "photo.png"), "current image is not absolute");
+    }
+    finally { Environment.CurrentDirectory = old; }
+});
+Run("renaming keeps the selected image at its proper sorted position", root =>
+{
+    foreach (var sort in new[] { FolderSort.NameAsc, FolderSort.NameDesc })
+    {
+        var first = Path.Combine(root, "a.png");
+        var middle = Path.Combine(root, "b.png");
+        var last = Path.Combine(root, "z.png");
+        File.WriteAllText(first, "a");
+        File.WriteAllText(middle, "b");
+        using var session = new FolderSession();
+        Check(session.Open(first, sort), "open failed");
+        File.Move(first, last);
+        Check(session.ReplaceCurrentPath(last), "rename notification failed");
+        Check(session.CurrentPath == last, "selection was lost");
+        Check(session.Files.SequenceEqual(sort == FolderSort.NameAsc ? new[] {middle, last} : new[] {last, middle}),
+            "filmstrip order is stale after rename: " + sort);
+        Check(session.TryMove(sort == FolderSort.NameAsc ? -1 : 1) && session.CurrentPath == middle,
+            "adjacent image is unreachable after rename");
+        File.Delete(last);
+    }
+});
 return failures == 0 ? 0 : 1;
 
 void Run(string name, Action<string> body)

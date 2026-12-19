@@ -21,12 +21,12 @@ public sealed class FolderSession : IDisposable
             return false;
 
         Sort = sort;
-        var dir = System.IO.Path.GetDirectoryName(path);
+        var full = System.IO.Path.GetFullPath(path);
+        var dir = System.IO.Path.GetDirectoryName(full);
         if (string.IsNullOrEmpty(dir))
             return false;
 
         RebuildList(dir);
-        var full = System.IO.Path.GetFullPath(path);
         _index = _files.FindIndex(f => string.Equals(f, full, StringComparison.OrdinalIgnoreCase));
         if (_index < 0)
         {
@@ -91,8 +91,14 @@ public sealed class FolderSession : IDisposable
     {
         if (_index < 0 || _index >= _files.Count)
             return false;
-        _files[_index] = System.IO.Path.GetFullPath(newPath);
-        AttachWatcher(System.IO.Path.GetDirectoryName(_files[_index])!, _files[_index]);
+        var full = System.IO.Path.GetFullPath(newPath);
+        _files[_index] = full;
+        var sorted = OrderFiles(_files).ToArray();
+        _files.Clear();
+        _files.AddRange(sorted);
+        _index = _files.FindIndex(f => string.Equals(f, full, StringComparison.OrdinalIgnoreCase));
+        AttachWatcher(System.IO.Path.GetDirectoryName(full)!, full);
+        ListChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
 
@@ -104,17 +110,17 @@ public sealed class FolderSession : IDisposable
         IEnumerable<string> query = Directory.EnumerateFiles(dir)
             .Where(ImageFormats.IsSupported);
 
-        query = Sort switch
-        {
-            FolderSort.NameDesc => query.OrderByDescending(f => f, StringComparer.OrdinalIgnoreCase),
-            FolderSort.ModifiedAsc => query.OrderBy(File.GetLastWriteTimeUtc),
-            FolderSort.ModifiedDesc => query.OrderByDescending(File.GetLastWriteTimeUtc),
-            _ => query.OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
-        };
-
-        _files.AddRange(query.Select(System.IO.Path.GetFullPath));
+        _files.AddRange(OrderFiles(query).Select(System.IO.Path.GetFullPath));
         ListChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    private IEnumerable<string> OrderFiles(IEnumerable<string> query) => Sort switch
+    {
+        FolderSort.NameDesc => query.OrderByDescending(f => f, StringComparer.OrdinalIgnoreCase),
+        FolderSort.ModifiedAsc => query.OrderBy(File.GetLastWriteTimeUtc),
+        FolderSort.ModifiedDesc => query.OrderByDescending(File.GetLastWriteTimeUtc),
+        _ => query.OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+    };
 
     private void AttachWatcher(string dir, string filePath)
     {

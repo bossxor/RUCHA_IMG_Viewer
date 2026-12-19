@@ -7,5 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/Rucha.Img.Core/ImageOutput.cs" Link="ImageOutput.cs" />
+    <Compile Include="../../src/Rucha.Img.Core/ImageFormats.cs" Link="ImageFormats.cs" />
+    <Compile Include="../../src/Rucha.Img.Core/FolderSort.cs" Link="FolderSort.cs" />
+    <Compile Include="../../src/Rucha.Img.Core/FolderSession.cs" Link="FolderSession.cs" />
   </ItemGroup>
 </Project>
