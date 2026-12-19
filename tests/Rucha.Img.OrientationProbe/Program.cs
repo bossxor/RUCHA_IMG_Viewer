@@ -55,10 +55,21 @@ internal static class Program
                 {
                     var options = new ResizeOptions { TargetWidth = 24 };
                     var (w, h) = ResizeEngine.ComputeSize(full.PixelWidth, full.PixelHeight, options);
-                    var resized = Path.Combine(root.FullName, $"orientation-{label}-resized.png");
-                    ResizeEngine.Save(ResizeEngine.Scale(full.Bitmap, w, h), resized, options);
-                    Inspect("resize", ImageDecoder.TryLoadFull(resized), fixture.Corners, 24,
-                        (int)Math.Round(expectedH * (24d / expectedW)), failuresThisImage);
+                    var scaled = ResizeEngine.Scale(full.Bitmap, w, h);
+                    foreach (var extension in new[] { "png", "jpg" })
+                    {
+                        var resized = Path.Combine(root.FullName, $"orientation-{label}-resized.{extension}");
+                        ResizeEngine.Save(scaled, resized, options);
+                        Inspect($"resize-{extension}", ImageDecoder.TryLoadFull(resized), fixture.Corners, 24,
+                            (int)Math.Round(expectedH * (24d / expectedW)), failuresThisImage);
+                    }
+                    if (fixture.Tag == 6)
+                    {
+                        var rotated = Path.Combine(root.FullName, "orientation-6-rotated.jpg");
+                        RotateService.SaveRotatedCopy(fixture.Path, rotated, quarterTurnsCw: 1);
+                        Inspect("rotate-copy", ImageDecoder.TryLoadFull(rotated), "YBGR", SourceWidth, SourceHeight,
+                            failuresThisImage);
+                    }
                 }
                 else
                 {
@@ -69,7 +80,7 @@ internal static class Program
 
                 if (failuresThisImage.Count == 0)
                 {
-                    Console.WriteLine($"PASS EXIF {label}: {expectedW}x{expectedH} corners={fixture.Corners}; full/view/resize; original unchanged");
+                    Console.WriteLine($"PASS EXIF {label}: {expectedW}x{expectedH} corners={fixture.Corners}; full/view/PNG+JPEG resize; original unchanged");
                 }
                 else
                 {
