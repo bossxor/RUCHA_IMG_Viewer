@@ -25,7 +25,7 @@ public static class RecycleBin
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern int SHFileOperation(ref SHFILEOPSTRUCT lpFileOp);
 
-    public static void Send(string path)
+    public static bool Send(string path)
     {
         var full = Path.GetFullPath(path);
         if (!File.Exists(full))
@@ -40,5 +40,7 @@ public static class RecycleBin
         var rc = SHFileOperation(ref op);
         if (rc != 0)
             throw new IOException($"휴지통 삭제 실패 (code {rc})");
+        // SHFileOperation can return zero even when the user canceled.
+        return !op.fAnyOperationsAborted;
     }
 }

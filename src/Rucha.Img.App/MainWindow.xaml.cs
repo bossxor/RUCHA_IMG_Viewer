@@ -413,7 +413,8 @@ public partial class MainWindow : Window
         try
         {
             var path = _session.CurrentPath;
-            RecycleBin.Send(path);
+            if (!RecycleBin.Send(path))
+                return;
             var still = _session.RemoveCurrent();
             RebuildFilmstrip();
             if (still)
