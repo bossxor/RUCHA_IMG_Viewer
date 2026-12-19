@@ -19,7 +19,7 @@ public static class ImageDecoder
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.IgnoreImageCache;
             bitmap.UriSource = new Uri(path, UriKind.Absolute);
             if (decodePixelWidth > 0)
                 bitmap.DecodePixelWidth = decodePixelWidth;
