@@ -68,16 +68,18 @@ public static class ResizeEngine
         return cropped;
     }
 
-    public static void Save(BitmapSource source, string path, ResizeOptions options)
-    {
-        var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-        var dir = System.IO.Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir))
-            Directory.CreateDirectory(dir);
+    public static void Save(BitmapSource source, string path, ResizeOptions options) =>
+        ImageOutput.Write(path, stream => Encode(source, stream, Path.GetExtension(path), options));
 
+    public static string SaveUnique(BitmapSource source, string path, ResizeOptions options) =>
+        ImageOutput.WriteUnique(path, stream => Encode(source, stream, Path.GetExtension(path), options));
+
+    private static void Encode(BitmapSource source, Stream stream, string extension, ResizeOptions options)
+    {
+        var ext = extension.ToLowerInvariant();
         if (ext == ".jpg" || ext == ".jpeg")
         {
-            SaveJpegWithOptionalCap(source, path, options);
+            EncodeJpegWithOptionalCap(source, stream, options);
             return;
         }
 
@@ -92,11 +94,10 @@ public static class ResizeEngine
         };
 
         encoder.Frames.Add(BitmapFrame.Create(source));
-        using var fs = File.Create(path);
-        encoder.Save(fs);
+        encoder.Save(stream);
     }
 
-    private static void SaveJpegWithOptionalCap(BitmapSource source, string path, ResizeOptions options)
+    private static void EncodeJpegWithOptionalCap(BitmapSource source, Stream stream, ResizeOptions options)
     {
         var quality = Math.Clamp(options.JpegQuality, 10, 100);
         const int minQuality = 40;
@@ -110,7 +111,8 @@ public static class ResizeEngine
 
             if (options.MaxBytes is null || ms.Length <= options.MaxBytes.Value || quality <= minQuality)
             {
-                File.WriteAllBytes(path, ms.ToArray());
+                ms.Position = 0;
+                ms.CopyTo(stream);
                 return;
             }
 

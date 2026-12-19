@@ -61,7 +61,16 @@ public partial class BatchResizeDialog : Window
             MaxBytes = maxBytes
         };
 
-        Directory.CreateDirectory(outDir);
+        try
+        {
+            Directory.CreateDirectory(outDir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            MessageBox.Show(this, $"출력 폴더를 열 수 없어요.\n{ex.Message}", "일괄 해상도",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         DoneCount = 0;
         FailCount = 0;
 
@@ -80,7 +89,7 @@ public partial class BatchResizeDialog : Window
                 var scaled = ResizeEngine.Scale(loaded.Bitmap, nw, nh);
                 var name = Path.GetFileNameWithoutExtension(path) + "_resized.jpg";
                 var dest = Path.Combine(outDir, name);
-                ResizeEngine.Save(scaled, dest, options);
+                ResizeEngine.SaveUnique(scaled, dest, options);
                 DoneCount++;
             }
             catch
