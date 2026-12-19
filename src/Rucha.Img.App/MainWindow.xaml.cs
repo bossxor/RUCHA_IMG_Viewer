@@ -808,7 +808,8 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 break;
             case Key.Delete:
-                Delete_Click(sender, e);
+                if (!e.IsRepeat)
+                    Delete_Click(sender, e);
                 e.Handled = true;
                 break;
             case Key.F2:
