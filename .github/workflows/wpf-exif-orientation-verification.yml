@@ -1,0 +1,24 @@
+name: WPF EXIF orientation verification
+
+on:
+  push:
+    branches: [qa/wpf-exif-orientation]
+
+permissions:
+  contents: read
+
+jobs:
+  orientation:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the WPF app
+        run: dotnet build src/Rucha.Img.App/Rucha.Img.App.csproj --configuration Release
+      - name: Verify generated JPEG orientation through real WIC view and resize
+        run: dotnet run --project tests/Rucha.Img.OrientationProbe --configuration Release
