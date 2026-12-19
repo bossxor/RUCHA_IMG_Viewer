@@ -38,6 +38,13 @@ internal static class Program
             var fixtures = Cases.Select(c => (c.Tag, c.Corners, c.SwapsAxes,
                 Path: WriteAndVerifyFixture(root.FullName, source, c.Tag))).ToList();
             Console.WriteLine("FIXTURE all 9 synthetic WIC JPEGs generated; stored tags verified");
+            var diagnostic = fixtures.First(f => f.Tag == 6).Path;
+            var product = ImageDecoder.TryLoadFull(diagnostic);
+            if (!product.Ok)
+                Console.WriteLine($"WIC_DIAGNOSTIC product: {Sanitize(product.Error, diagnostic)}");
+            DiagnoseStreamRead(diagnostic, FileOptions.None);
+            DiagnoseStreamRead(diagnostic, FileOptions.Asynchronous);
+
 
             var failures = 0;
             foreach (var fixture in fixtures)
@@ -101,6 +108,36 @@ internal static class Program
             root.Delete(recursive: true);
         }
     }
+
+    private static void DiagnoseStreamRead(string path, FileOptions options)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+                FileShare.Read | FileShare.Delete, 4096, options);
+            var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat,
+                BitmapCacheOption.OnDemand);
+            var metadata = (BitmapMetadata)decoder.Frames[0].Metadata;
+            var tag = metadata.GetQuery(OrientationQuery);
+            stream.Position = 0;
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.IgnoreImageCache;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            Console.WriteLine($"WIC_DIAGNOSTIC {options}: tag={tag}; raw={bitmap.PixelWidth}x{bitmap.PixelHeight}");
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine($"WIC_DIAGNOSTIC {options}: {error.GetType().Name}; {Sanitize(error.Message, path)}");
+        }
+    }
+
+    private static string Sanitize(string? message, string path) =>
+        (message ?? "none").Replace(path, "[synthetic JPEG]", StringComparison.OrdinalIgnoreCase)
+            .Replace(Path.GetDirectoryName(path)!, "[fixture]", StringComparison.OrdinalIgnoreCase);
 
     private static BitmapSource GenerateImage()
     {
