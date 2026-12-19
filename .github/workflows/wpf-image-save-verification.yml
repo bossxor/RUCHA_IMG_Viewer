@@ -1,0 +1,27 @@
+name: WPF image save verification
+
+on:
+  push:
+    branches: [qa/wpf-image-save]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image-save:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build WPF application
+        run: dotnet build src/Rucha.Img.App/Rucha.Img.App.csproj --configuration Release
+      - name: Verify save transaction with synthetic files
+        run: dotnet run --project tests/Rucha.Img.Output.Tests --configuration Release
+      - name: Exercise native WPF codecs in STA with generated images
+        run: dotnet run --project tests/Rucha.Img.NativeSmoke --configuration Release
