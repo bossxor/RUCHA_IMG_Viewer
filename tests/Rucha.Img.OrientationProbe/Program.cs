@@ -72,6 +72,11 @@ internal static class Program
                     }
                     if (fixture.Tag == 6)
                     {
+                        var cropped = ResizeEngine.Crop(full.Bitmap, new Int32Rect(0, 0, expectedW, expectedH / 2));
+                        var cropPath = Path.Combine(root.FullName, "orientation-6-top-crop.png");
+                        ResizeEngine.Save(cropped, cropPath, options);
+                        Inspect("crop-copy", ImageDecoder.TryLoadFull(cropPath), "BRBR", expectedW, expectedH / 2,
+                            failuresThisImage);
                         var rotated = Path.Combine(root.FullName, "orientation-6-rotated.jpg");
                         RotateService.SaveRotatedCopy(fixture.Path, rotated, quarterTurnsCw: 1);
                         Inspect("rotate-copy", ImageDecoder.TryLoadFull(rotated), "YBGR", SourceWidth, SourceHeight,
@@ -87,13 +92,29 @@ internal static class Program
 
                 if (failuresThisImage.Count == 0)
                 {
-                    Console.WriteLine($"PASS EXIF {label}: {expectedW}x{expectedH} corners={fixture.Corners}; full/view/PNG+JPEG resize; original unchanged");
+                    var extra = fixture.Tag == 6 ? "/crop/rotate copies" : "";
+                    Console.WriteLine($"PASS EXIF {label}: {expectedW}x{expectedH} corners={fixture.Corners}; full/view/PNG+JPEG resize{extra}; original unchanged");
                 }
                 else
                 {
                     failures++;
                     Console.WriteLine($"FAIL EXIF {label}: {string.Join("; ", failuresThisImage)}");
                 }
+            }
+            var reusedPath = Path.Combine(root.FullName, "same-path-synthetic.jpg");
+            File.Copy(fixtures.First(f => f.Tag == 6).Path, reusedPath);
+            var samePathFailures = new List<string>();
+            Inspect("same-path before replacement", ImageDecoder.TryLoadFull(reusedPath), "BRYG",
+                SourceHeight, SourceWidth, samePathFailures);
+            File.Copy(fixtures.First(f => f.Tag == null).Path, reusedPath, overwrite: true);
+            Inspect("same-path after replacement", ImageDecoder.TryLoadFull(reusedPath), "RGBY",
+                SourceWidth, SourceHeight, samePathFailures);
+            if (samePathFailures.Count == 0)
+                Console.WriteLine("PASS same-path JPEG replacement reads new pixels and orientation");
+            else
+            {
+                failures++;
+                Console.WriteLine($"FAIL same-path JPEG replacement: {string.Join("; ", samePathFailures)}");
             }
             Console.WriteLine($"ORIENTATION_RESULT verified_fixture_count={fixtures.Count} failing_case_count={failures}");
             return failures == 0 ? 0 : 1;
@@ -123,7 +144,7 @@ internal static class Program
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.IgnoreImageCache;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
             bitmap.StreamSource = stream;
             bitmap.EndInit();
             bitmap.Freeze();

@@ -30,11 +30,18 @@ public static class ImageDecoder
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.IgnoreImageCache;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
             if (jpeg is null)
+            {
+                bitmap.CreateOptions |= BitmapCreateOptions.IgnoreImageCache;
                 bitmap.UriSource = new Uri(path, UriKind.Absolute);
+            }
             else
+            {
+                // StreamSource bypasses the URI cache; asking WPF to evict a
+                // null URI from that cache throws an ArgumentNullException.
                 bitmap.StreamSource = jpeg;
+            }
             if (decodePixelWidth > 0)
                 bitmap.DecodePixelWidth = decodePixelWidth;
             bitmap.EndInit();
