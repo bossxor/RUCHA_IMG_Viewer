@@ -1,3 +1,4 @@
+using System.IO;
 using Rucha.Img.Core;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -42,6 +43,8 @@ internal static class Program
             var png = Path.Combine(root, "single.png");
             WriteFixture(png, new PngBitmapEncoder(), 1);
             Require(!RotateService.RequiresRotationCopy(png), "PNG guard");
+            var viewerCache = ImageDecoder.TryLoadFull(png).Bitmap;
+            Require(viewerCache is not null, "preloaded viewer image");
             RotateService.SaveRotated(png, 1, out _);
             var forward = Read(png).Frames.Single();
             Require(forward.PixelWidth == 3 && forward.PixelHeight == 2, "forward dimensions");
@@ -50,6 +53,7 @@ internal static class Program
             var restored = Read(png).Frames.Single();
             Require(restored.PixelWidth == 2 && restored.PixelHeight == 3, "round-trip dimensions");
             CheckPixels(restored, [10, 20, 30, 40, 50, 60]);
+            GC.KeepAlive(viewerCache);
             Console.WriteLine("PASS GIF/TIFF/JPEG originals preserved and PNG pixel round-trip");
         }
         finally { Directory.Delete(root, true); }
