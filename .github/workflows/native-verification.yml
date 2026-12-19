@@ -31,3 +31,5 @@ jobs:
           if (-not (Test-Path src/Rucha.Img.App/bin/Release/net8.0-windows/Rucha.Img.App.dll)) {
             throw 'Release WPF assembly was not generated'
           }
+      - name: Run generated image rotation fixtures
+        run: dotnet run --project tests/RotateSmoke/RotateSmoke.csproj --configuration Release
